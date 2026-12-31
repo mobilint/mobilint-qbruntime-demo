@@ -1,0 +1,94 @@
+# Same conventions as the other ARIES demos (see ~/aries-llm-demo): images are built online by
+# update.sh, run.sh starts them offline. The backend spawns a fresh python process for every
+# "Run on NPU"; nothing is preloaded.
+#
+# Ports are published on QBLAB_BIND_ADDR (default 127.0.0.1): the kiosk browser runs on the box itself, and the
+# backend executes code, so it is not offered to the show-floor network. To drive the demo from another machine set
+# QBLAB_BIND_ADDR, NEXT_PUBLIC_BACKEND_URL (rebuild the frontend) and QBLAB_ALLOWED_ORIGINS in ./.env.
+networks:
+  mblt_int:
+    external: true
+
+services:
+  qblab_frontend:
+    build:
+      context: ./frontend
+      dockerfile: frontend.Dockerfile
+      args:
+        - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:-http://localhost:5000}
+        - NEXT_PUBLIC_REPO_URL=${NEXT_PUBLIC_REPO_URL:-https://github.com/mobilint/mobilint-qbruntime-demo}
+    hostname: qblab-frontend
+    ports:
+      - ${QBLAB_BIND_ADDR:-127.0.0.1}:3000:3000
+    networks:
+      - mblt_int
+
+  qblab_backend:
+    build:
+      context: ./backend
+      dockerfile: backend.Dockerfile
+    hostname: qblab-backend
+    # The backend runs visitor-edited Python. The container therefore gets the NPU device node and nothing else of
+    # the host: no `privileged`, no /dev, read-only source and model mounts, and only the capabilities the backend
+    # (root) needs to start each script as the unprivileged `visitor` account and to clean up after it.
+    devices:
+      - ${QBLAB_NPU_DEVICE:-/dev/aries0}:/dev/aries0
+    # PID 1 collects processes a script left behind once the backend has killed them.
+    init: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - KILL
+      - CHOWN
+      - FOWNER
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 4096
+    # Everything a script can write lives in memory-backed, size-limited mounts, so it cannot fill the disk.
+    # `exec`: libraries that unpack a native module into TMPDIR must be able to load it.
+    tmpfs:
+      - /run/qblab:size=2g,nr_inodes=200k,mode=0755,exec
+      - /tmp:size=1g,nr_inodes=200k,mode=1777,exec
+      - /var/tmp:size=64m,mode=1777
+      - /run/lock:size=1m,mode=1777
+    shm_size: 256m
+    environment:
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - PYTHONUNBUFFERED=1
+      - HF_HUB_CACHE=/hf/hub
+      # Account every script runs as (created in backend.Dockerfile). The backend refuses to run scripts as root.
+      - QBLAB_SANDBOX_USER=visitor
+      # Pages allowed to open the WebSocket / call the API from a browser.
+      - QBLAB_ALLOWED_ORIGINS=${QBLAB_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      # Visitor code runs in /run/qblab/<run_id>; the directory is removed after each run.
+      - QBLAB_RUN_ROOT=/run/qblab
+      - QBLAB_TRACKS_DIR=/tracks
+      # Host path of ./backend/tracks, used by the "Open in VS Code" button (set in ./.env on the box).
+      - QBLAB_HOST_TRACKS_DIR=${QBLAB_HOST_TRACKS_DIR:-}
+      # NPU core allocation for transformers-mblt models (same knobs as aries-llm-demo).
+      - NPU_CORE_MODE=${NPU_CORE_MODE:-global8}
+      - NPU_TARGET_CLUSTERS=${NPU_TARGET_CLUSTERS:-0,1}
+      - NPU_TARGET_CORES=${NPU_TARGET_CORES:-}
+      # NPU_METRICS_WHILE_BUSY=0 in ./.env on boards where reading telemetry during inference stalls the NPU.
+      - NPU_METRICS_WHILE_BUSY=${NPU_METRICS_WHILE_BUSY:-1}
+      - QBRUNTIME_NPU_TIMEOUT_MS=${QBRUNTIME_NPU_TIMEOUT_MS:-10000}
+      - MALLOC_ARENA_MAX=2
+      - MALLOC_MMAP_THRESHOLD_=131072
+      - MALLOC_TRIM_THRESHOLD_=131072
+    volumes:
+      - ./backend/src:/src:ro
+      - ./backend/tracks:/tracks:ro
+      # Models downloaded by download.sh. Read-only: a wrong model id in hands-on mode fails fast.
+      - ./hf/hub:/hf/hub:ro
+      # .mxq files for Track C; each Track C run gets a private copy as its ~/.mblt_model_zoo.
+      - ./hf/mblt_model_zoo:/mblt_model_zoo:ro
+    ports:
+      - ${QBLAB_BIND_ADDR:-127.0.0.1}:5000:5000
+      # Track A's OpenAI-compatible server is reachable from the box itself for staff debugging.
+      - ${QBLAB_BIND_ADDR:-127.0.0.1}:8000:8000
+    networks:
+      - mblt_int

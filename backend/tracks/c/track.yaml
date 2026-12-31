@@ -1,0 +1,62 @@
+id: c
+title: Vision
+subtitle: YOLO detection, pose, segmentation, depth
+badge: 0 lines rewritten
+audience: Embedded / CV engineers
+gpu_steps: ["Export ONNX", "TensorRT build", "INT8 calibration", "Tune", "Deploy"]
+npu_steps: ["Pull compiled .mxq from Hub", "Run"]
+
+run_command: python npu.py
+timeout_s: 120
+server_command: null
+result_image: true
+default_prompt: ""
+env: {}
+
+# Artifacts scripts/download_models.py prefetches into hf/mblt_model_zoo/aries-rb/ (what MBLT_Engine downloads
+# through hf_hub_download(repo_id, filename, subfolder="aries-rb", local_dir=~/.mblt_model_zoo)).
+# Every entry was run on an aries-rb box with the npu.py above; YOLO*-cls (postprocess rejects the demo flow),
+# YOLO*-obb (DOTA aerial classes, nothing on the sample images) and YOLO11n-face (COCO labels do not apply) are
+# deliberately left out.
+vision_models:
+  - {name: yolo11n, repo_id: mobilint/YOLO11n, filename: yolo11n.mxq}
+  - {name: yolo26n, repo_id: mobilint/YOLO26n, filename: yolo26n.mxq}
+  - {name: yolo11n-pose, repo_id: mobilint/YOLO11n-pose, filename: yolo11n-pose.mxq}
+  - {name: yolo11n-seg, repo_id: mobilint/YOLO11n-seg, filename: yolo11n-seg.mxq}
+  - {name: yolo26n-depth, repo_id: mobilint/YOLO26n-depth, filename: yolo26n-depth.mxq}
+  - {name: yolo26n-sem, repo_id: mobilint/YOLO26n-sem, filename: yolo26n-sem.mxq}
+
+options:
+  - key: image
+    label: Image
+    type: image
+    default: assets/bus.jpg
+    values:
+      - {value: assets/bus.jpg, label: Bus}
+      - {value: assets/zidane.jpg, label: Zidane}
+      - {value: assets/street.jpg, label: Street}
+  - key: task
+    label: Task
+    type: select
+    default: yolo11n
+    values:
+      - {value: yolo11n, label: Detection (YOLO11n)}
+      - {value: yolo26n, label: Detection (YOLO26n)}
+      - {value: yolo11n-pose, label: Pose (YOLO11n-pose)}
+      - {value: yolo11n-seg, label: Instance segmentation (YOLO11n-seg)}
+      - {value: yolo26n-depth, label: Depth estimation (YOLO26n-depth)}
+      - {value: yolo26n-sem, label: Semantic segmentation (YOLO26n-sem)}
+
+steps:
+  - title: Swap the import
+    text: mblt_vision ships the preprocess and postprocess of every model it lists, like ultralytics does.
+    highlight: [1, 2]
+  - title: Name the compiled model
+    text: Detection, pose, segmentation, depth - one name each; the .mxq comes from the Mobilint Hub, no export or calibration.
+    highlight: [5]
+  - title: Preprocess, infer, postprocess
+    text: The three stages are explicit. The same 0.25 confidence cut as ultralytics is set once on the postprocessor (the compiled model YAMLs keep every box above 0.001; depth and semantic maps have no threshold); the result object draws the boxes, masks, keypoints or depth map.
+    highlight: [6, 7, 8, 10]
+  - title: Run
+    text: Press Run on NPU. The annotated image appears next to the output.
+    highlight: []

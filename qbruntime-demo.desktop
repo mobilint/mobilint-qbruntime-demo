@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type = Application
+Name = qb Migration Lab
+Icon = qbruntime-demo.png
+Exec = /usr/bin/env bash -lc 'cd "$HOME/mobilint-qbruntime-demo" && ./run.sh'
+Terminal = true

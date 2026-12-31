@@ -1,0 +1,49 @@
+id: b
+title: Transformers
+subtitle: Hugging Face code, NPU backend
+badge: 0 lines rewritten
+audience: ML engineers
+gpu_steps: ["Export", "TensorRT build", "INT8 calibration", "Tune"]
+npu_steps: ["Pull from Hub", "Run"]
+
+run_command: python npu.py
+timeout_s: 120
+server_command: null
+result_image: false
+default_prompt: Explain edge AI in one paragraph.
+# The Hub repo's config.json carries an auto_map (proxy_llama.MobilintLlamaForCausalLM ...) that resolves to the
+# transformers_mblt classes installed in the image, so trust_remote_code=True on the tokenizer and the model is the
+# only switch: no import, no register(). transformers_mblt 0.8.0 reads no environment defaults for dev_no /
+# core_mode / target_clusters; from_pretrained() defaults are dev_no=0, core_mode=auto, target_device from the repo.
+env: {}
+
+options:
+  - key: model
+    label: Model
+    type: select
+    default: mobilint/Llama-3.2-1B-Instruct-aries-rb
+    values:
+      - {value: mobilint/Llama-3.2-1B-Instruct-aries-rb, label: Llama 3.2 1B Instruct}
+      - {value: mobilint/Qwen2.5-1.5B-Instruct-aries-rb, label: Qwen2.5 1.5B Instruct}
+      - {value: mobilint/HyperCLOVAX-SEED-Text-Instruct-0.5B-aries-rb, label: HyperCLOVA X SEED 0.5B}
+      - {value: mobilint/EXAONE-3.5-2.4B-Instruct-aries-rb, label: EXAONE 3.5 2.4B Instruct}
+      - {value: mobilint/Qwen3-0.6B-aries-rb, label: Qwen3 0.6B (thinking)}
+      - {value: mobilint/Qwen3-1.7B-aries-rb, label: Qwen3 1.7B (thinking)}
+  - key: prompt
+    label: Prompt
+    type: text
+    default: Explain edge AI in one paragraph.
+
+steps:
+  - title: Trust the Hub repository
+    text: The repo's auto_map points the Auto classes at the NPU backend. trust_remote_code=True is the only switch.
+    highlight: [8, 9]
+  - title: Point at the NPU build
+    text: The repository on the Hub already holds the compiled model and its tokenizer.
+    highlight: [4]
+  - title: Drop .to("cuda")
+    text: The model and the inputs stay where they are; the NPU runtime moves the tensors.
+    highlight: [9, 12]
+  - title: Run
+    text: Press Run on NPU. A fresh python process starts; nothing was preloaded.
+    highlight: []

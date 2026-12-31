@@ -1,0 +1,42 @@
+{
+  "name": "qblab-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "mock-backend": "node scripts/mock-backend.mjs"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "monaco-editor": "^0.52.2",
+    "next": "^15.5.31",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@types/node": "^20",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/ws": "^8.5.13",
+    "eslint": "^9.39.4",
+    "eslint-config-next": "^15.5.31",
+    "typescript": "^5",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12",
+    "ws": "^8.18.0"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.23"
+    }
+  },
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0 || >=24"
+  }
+}

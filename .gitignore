@@ -1,0 +1,21 @@
+__pycache__
+.pytest_cache/
+.vscode/
+.env
+uv.lock
+.hf_venv/
+# Models downloaded by download.sh.
+/hf/
+# Only approved binary distribution files belong in these directories.
+/vendor/driver/*
+!/vendor/driver/22.04/
+!/vendor/driver/24.04/
+/vendor/driver/*/*/*
+!/vendor/driver/*/*/aries.ko
+/frontend/node_modules/
+/frontend/.next/
+/frontend/next-env.d.ts
+/frontend/tsconfig.tsbuildinfo
+
+# Local agent tool state
+.omc/

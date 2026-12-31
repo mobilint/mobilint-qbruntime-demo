@@ -1,0 +1,47 @@
+id: a
+title: LLM Serving
+subtitle: OpenAI-compatible API
+badge: 0 lines rewritten
+audience: App developers
+gpu_steps: ["Rent a GPU", "vllm serve on CUDA", "Point the app at it"]
+npu_steps: ["vllm serve on the NPU", "Change the URL and model name"]
+
+run_command: python npu.py
+timeout_s: 180
+# {model} is the value of the "model" option. vllm-mblt serves the Hub repo under its own name, so the client's
+# model string is the repo id. The fallback runs when /opt/vllm/bin/vllm is missing in the image.
+server_command: ["/opt/vllm/bin/vllm", "serve", "{model}", "--trust-remote-code", "--port", "8000"]
+server_fallback_command: ["python", "server_fallback.py", "{model}", "--port", "8000"]
+ready_url: http://127.0.0.1:8000/v1/models
+server_timeout_s: 150
+result_image: false
+default_prompt: Explain edge AI in one paragraph.
+env: {}
+
+options:
+  - key: model
+    label: Model
+    type: select
+    default: mobilint/Llama-3.2-1B-Instruct-aries-rb
+    values:
+      - {value: mobilint/Llama-3.2-1B-Instruct-aries-rb, label: Llama 3.2 1B Instruct}
+      - {value: mobilint/Qwen2.5-1.5B-Instruct-aries-rb, label: Qwen2.5 1.5B Instruct}
+      - {value: mobilint/HyperCLOVAX-SEED-Text-Instruct-0.5B-aries-rb, label: HyperCLOVA X SEED 0.5B}
+  - key: prompt
+    label: Prompt
+    type: text
+    default: Explain edge AI in one paragraph.
+
+steps:
+  - title: Same client, new address
+    text: The app keeps using the OpenAI SDK. Only the base URL moves from the GPU server to the box.
+    highlight: [4]
+  - title: Pick the NPU build
+    text: The model name becomes the Mobilint Hub repository, served by vllm-mblt with the standard `vllm serve`.
+    highlight: [5]
+  - title: Nothing else changes
+    text: Streaming, message format, token loop - untouched.
+    highlight: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  - title: Run
+    text: Press Run on NPU. The server starts on the box, then this client streams the answer.
+    highlight: []

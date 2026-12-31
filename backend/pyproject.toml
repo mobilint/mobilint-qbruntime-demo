@@ -1,0 +1,32 @@
+[project]
+name = "qblab-backend"
+version = "0.1.0"
+description = "qb Runtime Migration Lab backend: runs the visitor's npu.py on the ARIES NPU and streams its output"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "websockets>=12",
+    "pyyaml>=6",
+    "httpx>=0.27",
+    # The Mobilint SDK is installed from PyPI: released builds only, nothing is bundled in this repository.
+    "mobilint-qb-runtime>=1.7.0,<2",
+    "mobilint-ml>=1.7.0,<2",
+    "transformers-mblt>=0.8.0",
+    # Track C. Pulls mblt-npu-python, torch (cpu), opencv-python, matplotlib, scipy.
+    "mblt-vision-python>=0.0.6",
+    # Track A client (tracks/a/npu.py) and the fallback server.
+    "openai>=1.40",
+    "pillow>=11.1.0",
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.black]
+line-length = 120
